@@ -1,0 +1,29 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 11.00
+# Visual Studio 2010
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kudosudoku", "Kudosudoku.csproj", "{75A41AF2-90EF-F282-A8A0-4CF2DEFDE78E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kudosudoku-Editor", "Kudosudoku-Editor.csproj", "{A2D5CC89-6FEF-EC42-E94C-88A50635304C}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{75A41AF2-90EF-F282-A8A0-4CF2DEFDE78E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{75A41AF2-90EF-F282-A8A0-4CF2DEFDE78E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{75A41AF2-90EF-F282-A8A0-4CF2DEFDE78E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{75A41AF2-90EF-F282-A8A0-4CF2DEFDE78E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A2D5CC89-6FEF-EC42-E94C-88A50635304C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A2D5CC89-6FEF-EC42-E94C-88A50635304C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A2D5CC89-6FEF-EC42-E94C-88A50635304C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A2D5CC89-6FEF-EC42-E94C-88A50635304C}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(MonoDevelopProperties) = preSolution
+		StartupItem = Assembly-CSharp.csproj
+	EndGlobalSection
+EndGlobal
