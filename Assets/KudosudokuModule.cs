@@ -15,6 +15,7 @@ public class KudosudokuModule : MonoBehaviour
     public KMBombModule Module;
     public KMAudio Audio;
     public KMColorblindMode ColorblindMode;
+    public KMRuleSeedable RuleSeedable;
     public GameObject SquaresParent;
 
     public KMSelectable[] Squares;
@@ -176,14 +177,27 @@ public class KudosudokuModule : MonoBehaviour
     private static readonly int[] _semaphoreRightFlagOrientations = new[] { -180, -180, -180, -180, -45, -90, -135, -225, 45, -90, 0, -45, -90, -135, 45, 0, -45, -90, -135, 0, -45, -135, -90, -135, -90, -90 };
     private static readonly string[] _brailleCodes = "1,12,14,145,15,124,1245,125,24,245,13,123,134,1345,135,1234,12345,1235,234,2345,136,1236,2456,1346,13456,1356".Split(',');
     private static readonly int[][] _tapCodes = "11,12,13,14,15,21,22,23,24,25,13,31,32,33,34,35,41,42,43,44,45,51,52,53,54,55".Split(',').Select(str => str.Select(ch => ch - '0').ToArray()).ToArray();
-    private static readonly string[] _simonSamplesSounds = new[] { "Kick", "Snare", "HiHat", "OpenHiHat" };
     private static readonly Dictionary<char, string> _morseCode = new Dictionary<char, string> { { 'A', ".-" }, { 'B', "-..." }, { 'C', "-.-." }, { 'D', "-.." }, { 'E', "." }, { 'F', "..-." }, { 'G', "--." }, { 'H', "...." }, { 'I', ".." }, { 'J', ".---" }, { 'K', "-.-" }, { 'L', ".-.." }, { 'M', "--" }, { 'N', "-." }, { 'O', "---" }, { 'P', ".--." }, { 'Q', "--.-" }, { 'R', ".-." }, { 'S', "..." }, { 'T', "-" }, { 'U', "..-" }, { 'V', "...-" }, { 'W', ".--" }, { 'X', "-..-" }, { 'Y', "-.--" }, { 'Z', "--.." }, { '1', ".----" }, { '2', "..---" }, { '3', "...--" }, { '4', "....-" }, { '5', "....." }, { '6', "-...." }, { '7', "--..." }, { '8', "---.." }, { '9', "----." }, { '0', "-----" } };
     private static readonly string[] _arrowDirectionNames = new[] { "down", "left", "up", "right" };
+
+    // ** RULE SEEDED DATA ** //
+
+    private string[] _mahjongTiles = new[] { "plum", "orchid", "chrysanthemum", "bamboo" };
+    private string[] _simonSamplesSounds = new[] { "Kick", "Snare", "HiHat", "OpenHiHat" };
+    private string[] _cardSuits = new[] { "spades", "hearts", "clubs", "diamonds" };
+    private string[] _snookerBalls = new[] { "red", "yellow", "green", "brown" };
+    private string[] _chessPieces = new[] { "rook", "knight", "bishop", "queen" };
+    private string[] _astrologicalSymbols = new[] { "fire", "water", "earth", "air" };
+    private int arrowOffset;
+    
+    // This is instantiated here since there are multiple functions that use it
+    private MonoRandom rnd;
 
     // ** ESSENTIALS ** //
 
     void Start()
     {
+        rnd = RuleSeedable.GetRNG();
         _moduleId = _moduleIdCounter++;
         _isSolved = false;
         _squaresMR = new MeshRenderer[16];
@@ -209,6 +223,34 @@ public class KudosudokuModule : MonoBehaviour
         RightPanelBacking.SetActive(false);
         BraillePanel.SetActive(false);
         LettersPanel.SetActive(false);
+
+        // RULE SEED
+        var dist = 0;
+        Debug.LogFormat(@"[Kudosudoku #{0}] Using rule seed: {1}", _moduleId, rnd.Seed);
+
+        var skip = rnd.Next(41, 141);
+        for (var i = 0; i < skip; i++)
+            rnd.NextDouble();
+
+        if (rnd.Seed != 1)
+        {
+            ShuffleFisherYatesTogether(_mahjongTiles, MahjongTextures);
+            rnd.ShuffleFisherYates(_simonSamplesSounds);
+            ShuffleFisherYatesTogether(_cardSuits, CardSuitTextures);
+            ShuffleFisherYatesTogether(_snookerBalls, SnookerBallTextures, SnookerBallTexturesCB);
+            ShuffleFisherYatesTogether(_chessPieces, ChessPieceTextures);
+            ShuffleFisherYatesTogether(_astrologicalSymbols, AstrologyTextures);
+            arrowOffset = rnd.Next(0, 4);
+            _numberNames[0] = rnd.Next(0, 2) == 0 ? Bomb.GetSerialNumberLetters().First() : Bomb.GetSerialNumberLetters().Last();
+            dist = rnd.Next(0, 2) == 0 ? Bomb.GetSerialNumberNumbers().First() : Bomb.GetSerialNumberNumbers().Last();
+        }
+        else
+        {
+            dist = Bomb.GetSerialNumberNumbers().First();
+            _numberNames[0] = Bomb.GetSerialNumberLetters().First();
+        }
+
+        // END RULE SEED
 
         SemaphoresLeftSelectable.OnInteract = startLongPress(SemaphoresLeftSelectable);
         SemaphoresLeftSelectable.OnInteractEnded = releaseLongPress(SemaphoresLeftSelectable, semaphoresLeftHandDown, () => { _leftSemaphoreCw = !_leftSemaphoreCw; semaphoresLeftHandDown(); });
@@ -240,10 +282,8 @@ public class KudosudokuModule : MonoBehaviour
         for (int row = 0; row < 4; row++)
             Debug.Log(_solution.Skip(4 * row).Take(4).Select(n => n + 1).JoinString(" "));
 
-        var dist = Bomb.GetSerialNumberNumbers().First();
         if (dist == 0)
             dist = 10;
-        _numberNames[0] = Bomb.GetSerialNumberLetters().First();
         for (int i = 1; i < 4; i++)
             _numberNames[i] = (char) ((_numberNames[i - 1] - 'A' + dist) % 26 + 'A');
         Debug.LogFormat(@"[Kudosudoku #{0}] Number names: {1}", _moduleId, _numberNames.Select((ch, ix) => string.Format("{0}={1}", ix + 1, ch)).JoinString(", "));
@@ -361,7 +401,7 @@ public class KudosudokuModule : MonoBehaviour
             case Coding.Arrows:
             {
                 reparentAndActivate(ArrowsParent.transform, square);
-                ArrowsParent.transform.localEulerAngles = new Vector3(0, 0, -90 * (_solution[sq] + 1));
+                ArrowsParent.transform.localEulerAngles = new Vector3(0, 0, -90 * (_solution[sq] + arrowOffset + 1));
                 break;
             }
 
@@ -516,23 +556,23 @@ public class KudosudokuModule : MonoBehaviour
                     break;
 
                 case Coding.Astrology:
-                    startGraphicsCycle(sq, 1, AstrologyTextures, "astrological symbol", 2f, new[] { "fire", "water", "earth", "air" });
+                    startGraphicsCycle(sq, 1, AstrologyTextures, "astrological symbol", 2f, _astrologicalSymbols);
                     break;
 
                 case Coding.Snooker:
-                    startGraphicsCycle(sq, 1, SnookerBallTextures, "Snooker ball", 2f, new[] { "red", "yellow", "green", "brown" }, cbTextures: SnookerBallTexturesCB);
+                    startGraphicsCycle(sq, 1, SnookerBallTextures, "Snooker ball", 2f, _snookerBalls, cbTextures: SnookerBallTexturesCB);
                     break;
 
                 case Coding.CardSuits:
-                    startGraphicsCycle(sq, 1, CardSuitTextures, "card suit", 2f, new[] { "spades", "hearts", "clubs", "diamonds" });
+                    startGraphicsCycle(sq, 1, CardSuitTextures, "card suit", 2f, _cardSuits);
                     break;
 
                 case Coding.Mahjong:
-                    startGraphicsCycle(sq, 1, MahjongTextures, "Mahjong tile", 2f, new[] { "plum", "orchid", "chrysanthemum", "bamboo" });
+                    startGraphicsCycle(sq, 1, MahjongTextures, "Mahjong tile", 2f, _mahjongTiles);
                     break;
 
                 case Coding.ChessPieces:
-                    startGraphicsCycle(sq, 1, ChessPieceTextures, "Chess piece", 2f, new[] { "rook", "knight", "bishop", "queen" });
+                    startGraphicsCycle(sq, 1, ChessPieceTextures, "Chess piece", 2f, _chessPieces);
                     break;
 
                 case Coding.Zoni:
@@ -557,7 +597,7 @@ public class KudosudokuModule : MonoBehaviour
                         StopCoroutine(coroutine);
                         var input = _curArrowRotation < 45 ? 3 : _curArrowRotation < 135 ? 2 : _curArrowRotation < 225 ? 1 : _curArrowRotation < 315 ? 0 : 3;
                         ArrowsParent.gameObject.SetActive(false);
-                        submitAnswer(sq, input, "arrow direction " + _arrowDirectionNames[input], _arrowDirectionNames[_solution[sq]]);
+                        submitAnswer(sq, (input - arrowOffset + 4) % 4, "arrow direction " + _arrowDirectionNames[input], _arrowDirectionNames[(_solution[sq] + arrowOffset) % 4]);
                         return false;
                     };
                     break;
@@ -1217,6 +1257,43 @@ public class KudosudokuModule : MonoBehaviour
         _extraText.fontSize = fontSize;
         reparentAndActivate(_extraText.transform, Squares[sq].transform);
         _extraText.transform.localPosition = new Vector3(0, -.04f, -.0001f);
+    }
+
+    private void ShuffleFisherYatesTogether<T1, T2>(IList<T1> list1, IList<T2> list2)
+    {
+        // This is taken from the original rule seed script, but modified for two lists
+        var i = list1.Count;
+        while (i > 1)
+        {
+            var index = rnd.Next(0, i);
+            i--;
+            var value1 = list1[index];
+            list1[index] = list1[i];
+            list1[i] = value1;
+            var value2 = list2[index];
+            list2[index] = list2[i];
+            list2[i] = value2;
+        }
+    }
+
+    private void ShuffleFisherYatesTogether<T1, T2, T3>(IList<T1> list1, IList<T2> list2, IList<T3> list3)
+    {
+        // Likewise, this is taken from the original rule seed script, but modified for three lists
+        var i = list1.Count;
+        while (i > 1)
+        {
+            var index = rnd.Next(0, i);
+            i--;
+            var value1 = list1[index];
+            list1[index] = list1[i];
+            list1[i] = value1;
+            var value2 = list2[index];
+            list2[index] = list2[i];
+            list2[i] = value2;
+            var value3 = list3[index];
+            list3[index] = list3[i];
+            list3[i] = value3;
+        }
     }
 
     // ** TWITCH PLAYS ** //
